@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>ScaleStudio</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleName</key>
+    <string>scalestudio</string>
+    <key>NSCameraUsageDescription</key>
+    <string>ScaleStudio uses the camera for photo measurement, live AR measurement, and 3D room/object scanning.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>ScaleStudio accesses your photo library so you can import photographs and drawings for calibrated measurement.</string>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arm64</string>
+    </array>
+</dict>
+</plist>
