@@ -42,10 +42,19 @@ jobs:
             mkdir -p /tmp/custom_android
             cp -r android/app/src /tmp/custom_android/src
             rm -rf android
-           flutter create . --platforms=android --org com.scalestudio --project-name scalestudio
+            flutter create . --platforms=android --org com.scalestudio --project-name scalestudio
             rm -f test/widget_test.dart
+            rm -rf android/app/src/main/kotlin
             cp -r /tmp/custom_android/src/* android/app/src/
+
+            # Upgrade Kotlin Gradle plugin to 1.9.24 to match modern pub dependencies
+            sed -i -E 's/(id "org\.jetbrains\.kotlin\.android" version ")[^"]+(")/\11.9.24\2/' android/settings.gradle
+
+            # Set compileSdk 35, minSdk 24 (for ARCore), and matching package ID
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle
+            sed -i 's/com.scalestudio.scalestudio/com.scalestudio.app/g' android/app/build.gradle
+
             cat << 'EOF' >> android/app/build.gradle
 
           dependencies {
