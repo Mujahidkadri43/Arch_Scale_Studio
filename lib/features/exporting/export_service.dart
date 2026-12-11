@@ -36,7 +36,7 @@ class ExportService {
                   m.toolType.name,
                   m.valueCanonical.toStringAsFixed(2),
                   m.provenance.name,
-                  m.uncertaintyPercent?.toStringAsFixed(2) ?? '—',
+                  m.uncertaintyPercent?.toStringAsFixed(2) ?? '-',
                 ]).toList(),
           ),
         ],
@@ -74,50 +74,52 @@ class ExportService {
   /// Generates a valid ASCII DXF (AC1009 / R12) containing 2D LINE entities in mm.
   static String buildDxfFromSegments(List<(Point2D, Point2D)> segments) {
     final buf = StringBuffer()
-      ..writeln('0
-SECTION
-2
-HEADER
-9
-\$INSUNITS
-70
-4
-0
-ENDSEC')
-      ..writeln('0
-SECTION
-2
-ENTITIES');
+      ..writeln('0')
+      ..writeln('SECTION')
+      ..writeln('2')
+      ..writeln('HEADER')
+      ..writeln('9')
+      ..writeln(r'$INSUNITS')
+      ..writeln('70')
+      ..writeln('4')
+      ..writeln('0')
+      ..writeln('ENDSEC')
+      ..writeln('0')
+      ..writeln('SECTION')
+      ..writeln('2')
+      ..writeln('ENTITIES');
+
     for (final seg in segments) {
       buf
-        ..writeln('0
-LINE
-8
-SCALESTUDIO_MEASUREMENTS')
-        ..writeln('10
-${seg.$1.x.toStringAsFixed(4)}
-20
-${seg.$1.y.toStringAsFixed(4)}
-30
-0.0')
-        ..writeln('11
-${seg.$2.x.toStringAsFixed(4)}
-21
-${seg.$2.y.toStringAsFixed(4)}
-31
-0.0');
+        ..writeln('0')
+        ..writeln('LINE')
+        ..writeln('8')
+        ..writeln('SCALESTUDIO_MEASUREMENTS')
+        ..writeln('10')
+        ..writeln(seg.$1.x.toStringAsFixed(4))
+        ..writeln('20')
+        ..writeln(seg.$1.y.toStringAsFixed(4))
+        ..writeln('30')
+        ..writeln('0.0')
+        ..writeln('11')
+        ..writeln(seg.$2.x.toStringAsFixed(4))
+        ..writeln('21')
+        ..writeln(seg.$2.y.toStringAsFixed(4))
+        ..writeln('31')
+        ..writeln('0.0');
     }
-    buf.writeln('0
-ENDSEC
-0
-EOF');
+
+    buf
+      ..writeln('0')
+      ..writeln('ENDSEC')
+      ..writeln('0')
+      ..writeln('EOF');
     return buf.toString();
   }
 
   /// Generates Wavefront OBJ text for a triangulated 3D mesh.
   static String buildObjMesh(List<Point3D> vertices, List<TriangleFace> faces, {String? mtlFile}) {
-    final buf = StringBuffer('# Exported by ScaleStudio
-');
+    final buf = StringBuffer()..writeln('# Exported by ScaleStudio');
     if (mtlFile != null) buf.writeln('mtllib $mtlFile');
     for (final v in vertices) {
       buf.writeln('v ${v.x.toStringAsFixed(5)} ${v.y.toStringAsFixed(5)} ${v.z.toStringAsFixed(5)}');
@@ -130,8 +132,7 @@ EOF');
 
   /// Generates ASCII STL for geometry-only 3D export.
   static String buildAsciiStl(String solidName, List<Point3D> vertices, List<TriangleFace> faces) {
-    final buf = StringBuffer('solid $solidName
-');
+    final buf = StringBuffer()..writeln('solid $solidName');
     for (final f in faces) {
       final v0 = vertices[f.i0];
       final v1 = vertices[f.i1];
