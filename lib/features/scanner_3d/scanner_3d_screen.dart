@@ -8,7 +8,7 @@ class Scanner3DScreen extends StatefulWidget {
 }
 
 class _Scanner3DScreenState extends State<Scanner3DScreen> {
-  int _mode = 0; // 0 = Mode A, 1 = Mode B, 2 = Mode C
+  int _mode = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class _Scanner3DScreenState extends State<Scanner3DScreen> {
       children: [
         SegmentedButton<int>(
           segments: const [
-            ButtonSegment(value: 0, label: Text('Mode A: Photo→3D')),
+            ButtonSegment(value: 0, label: Text('Mode A: Photo->3D')),
             ButtonSegment(value: 1, label: Text('Mode B: Photogrammetry')),
             ButtonSegment(value: 2, label: Text('Mode C: Live Scan')),
           ],
@@ -50,14 +50,14 @@ class _Scanner3DScreenState extends State<Scanner3DScreen> {
                 children: [
                   Text('Mode B: Multi-Photo Photogrammetry (COLMAP Pipeline)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   SizedBox(height: 8),
-                  Text('Guided Capture Checklist (60–80% overlap, consistent lighting):'),
+                  Text('Guided Capture Checklist (60-80% overlap, consistent lighting):'),
                   SizedBox(height: 6),
-                  Text('• Front, Back, Left, Right rings at eye level
-• 45° elevated ring
-• Top / Bottom where accessible
-• Known reference scale bar in scene for metric scaling'),
+                  Text('- Front, Back, Left, Right rings at eye level'),
+                  Text('- 45 deg elevated ring'),
+                  Text('- Top / Bottom where accessible'),
+                  Text('- Known reference scale bar in scene for metric scaling'),
                   SizedBox(height: 8),
-                  Text('Pipeline Stages: Validation → Feature Extraction → Matching → SfM Pose → Sparse Cloud → Dense MVS → Mesh → Texture → Cleanup → Export.'),
+                  Text('Pipeline Stages: Validation -> Feature Extraction -> Matching -> SfM Pose -> Sparse Cloud -> Dense MVS -> Mesh -> Texture -> Cleanup -> Export.'),
                 ],
               ),
             ),
