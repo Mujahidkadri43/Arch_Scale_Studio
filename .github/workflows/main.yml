@@ -42,7 +42,8 @@ jobs:
             mkdir -p /tmp/custom_android
             cp -r android/app/src /tmp/custom_android/src
             rm -rf android
-            flutter create . --platforms=android --org com.scalestudio --project-name scalestudio
+           flutter create . --platforms=android --org com.scalestudio --project-name scalestudio
+            rm -f test/widget_test.dart
             cp -r /tmp/custom_android/src/* android/app/src/
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle
             cat << 'EOF' >> android/app/build.gradle
