@@ -1,0 +1,135 @@
+name: Build ScaleStudio iOS IPA (iPhone)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      - name: Locate Flutter Project Directory
+        run: |
+          if [ -f "pubspec.yaml" ]; then
+            echo "APP_DIR=." >> "$GITHUB_ENV"
+          elif [ -f "scalestudio/pubspec.yaml" ]; then
+            echo "APP_DIR=scalestudio" >> "$GITHUB_ENV"
+          else
+            echo "Error: pubspec.yaml not found"
+            exit 1
+          fi
+
+      - name: Bootstrap Xcode Project & Native ARKit/LiDAR/RoomPlan Bridge
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ ! -d "ios/Runner.xcodeproj" ]; then
+            rm -rf ios
+            flutter create . --platforms=ios --org com.scalestudio --project-name scalestudio
+            rm -f test/widget_test.dart
+          fi
+
+          # Add required Camera & Photo Library permissions to Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :NSCameraUsageDescription" ios/Runner/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string ScaleStudio uses the camera and LiDAR scanner for calibrated photo measurement, live AR measurement, and 3D room scanning." ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :NSPhotoLibraryUsageDescription" ios/Runner/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string ScaleStudio accesses your photos to import images and architectural drawings for measurement." ios/Runner/Info.plist
+
+          # Write consolidated Swift AppDelegate with ARKit, LiDAR, and RoomPlan bridge
+          cat << 'EOF' > ios/Runner/AppDelegate.swift
+          import UIKit
+          import Flutter
+          import ARKit
+          #if canImport(RoomPlan)
+          import RoomPlan
+          #endif
+
+          @main
+          @objc class AppDelegate: FlutterAppDelegate {
+              override func application(
+                  _ application: UIApplication,
+                  didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+              ) -> Bool {
+                  if let controller = window?.rootViewController as? FlutterViewController {
+                      let channel = FlutterMethodChannel(
+                          name: "com.scalestudio.app/ar_bridge",
+                          binaryMessenger: controller.binaryMessenger
+                      )
+                      channel.setMethodCallHandler { call, result in
+                          switch call.method {
+                          case "detectCapabilities":
+                              let arSupported = ARWorldTrackingConfiguration.isSupported
+                              let hasLidar = ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh)
+                              let hasArDepth = ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth)
+                              var hasRoomPlan = false
+                              #if canImport(RoomPlan)
+                              if #available(iOS 16.0, *) {
+                                  hasRoomPlan = RoomCaptureSession.isSupported
+                              }
+                              #endif
+                              result([
+                                  "platform": "ios",
+                                  "arSupported": arSupported,
+                                  "hasLidar": hasLidar,
+                                  "hasArDepth": hasArDepth,
+                                  "hasRoomPlan": hasRoomPlan
+                              ])
+                          case "startArSession":
+                              if ARWorldTrackingConfiguration.isSupported {
+                                  let hasLidar = ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh)
+                                  result([
+                                      "status": "ready",
+                                      "hasLidar": hasLidar,
+                                      "trackingMode": hasLidar ? "ARKit LiDAR Scene Reconstruction" : "ARKit World Tracking"
+                                  ])
+                              } else {
+                                  result(["status": "unsupported", "reason": "ARKit is not supported on this device."])
+                              }
+                          default:
+                              result(FlutterMethodNotImplemented)
+                          }
+                      }
+                  }
+                  GeneratedPluginRegistrant.register(with: self)
+                  return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+              }
+          }
+          EOF
+
+      - name: Install Dependencies & Configure iOS 16+ Podfile
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter pub get
+          flutter build ios --config-only --no-codesign
+          if [ -f "ios/Podfile" ]; then
+            sed -i '' "s/^# *platform :ios.*/platform :ios, '16.0'/" ios/Podfile
+            sed -i '' "s/^platform :ios.*/platform :ios, '16.0'/" ios/Podfile
+            cd ios && pod install && cd ..
+          fi
+
+      - name: Build Unsigned Release iOS App
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA for iPhone Installation
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          cd build/ios/ipa
+          zip -r ScaleStudio-iPhone.ipa Payload
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scalestudio-ios-ipa
+          path: ${{ env.APP_DIR }}/build/ios/ipa/ScaleStudio-iPhone.ipa
